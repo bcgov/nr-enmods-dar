@@ -31,22 +31,23 @@ jobs:
           tag_fallback: latest
           triggers: ('${{ matrix.package }}/')
 
-  # https://github.com/bcgov-nr/action-deployer-openshift
   deploys:
     name: Deploys
     needs: [builds]
-    uses: bcgov/quickstart-openshift-helpers/.github/workflows/.deployer.yml@v0.4.0
+    uses: ./.github/workflows/.deployer.yml
     secrets:
       oc_namespace: ${{ secrets.OC_NAMESPACE }}
       oc_token: ${{ secrets.OC_TOKEN }}
     with:
-      triggers: ('backend/' 'frontend/' 'migrations/')
-      params:
-        --set global.secrets.persist=false
+      triggers: |
+        backend/
+        frontend/
+        migrations/
+      params: --set global.secrets.persist=false
 
   tests:
     name: Tests
-    if: needs.deploys.triggered == 'true'
+    if: needs.deploys.outputs.triggered == 'true'
     needs: [deploys]
     uses: ./.github/workflows/.tests.yml
     with:
@@ -54,8 +55,11 @@ jobs:
 
   results:
     name: PR Results
-    if: always() && !failure()
-    needs: [tests]
-    runs-on: ubuntu-22.04
+    needs: [builds, deploys, tests]
+    if: always()
+    runs-on: ubuntu-26.04
+    timeout-minutes: 1
     steps:
-      - run: echo "Workflow completed successfully!"
+      - uses: bcgov/actions/workflow-results@5cd6d0a84d3d205d6082c3447284c19f0ca57d95 # v1.0.0
+        with:
+          needs: ${{ toJson(needs) }}

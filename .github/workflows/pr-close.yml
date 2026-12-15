@@ -12,10 +12,15 @@ concurrency:
 jobs:
   cleanup:
     name: Cleanup and Images
-    uses: bcgov/quickstart-openshift-helpers/.github/workflows/.pr-close.yml@v0.4.0
+    permissions:
+      packages: write
+    uses: bcgov/actions-openshift/.github/workflows/.pr-close.yml@f0412e07a8bbddd9931dc16e3c77ceeebbf358a3 # v1.0.0
     secrets:
       oc_namespace: ${{ secrets.OC_NAMESPACE }}
       oc_token: ${{ secrets.OC_TOKEN }}
     with:
       cleanup: helm
-      packages: backend frontend migrations
+      packages: |
+        backend
+        frontend
+        migrations

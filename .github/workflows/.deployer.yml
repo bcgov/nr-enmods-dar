@@ -1,0 +1,141 @@
+name: Helm Deployer
+
+on:
+  workflow_call:
+    inputs:
+      ### Typical / recommended
+      environment:
+        description: Environment name (e.g. test, prod); omit for ephemeral PR deployments
+        required: false
+        type: string
+      oc_server:
+        default: https://api.silver.devops.gov.bc.ca:6443
+        description: OpenShift server
+        required: false
+        type: string
+      params:
+        description: Extra parameters to pass to helm upgrade
+        default: ""
+        required: false
+        type: string
+      tag:
+        description: Image tag to deploy; defaults to the PR number on pull_request
+        required: false
+        type: string
+      triggers:
+        description: Paths used to trigger a deployment; one path per line, omit to always deploy
+        required: false
+        type: string
+
+    outputs:
+      triggered:
+        description: Has a deployment been triggered?
+        value: ${{ jobs.deploy.outputs.triggered }}
+
+    secrets:
+      oc_namespace:
+        description: OpenShift namespace
+        required: true
+      oc_token:
+        description: OpenShift token
+        required: true
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  deploy:
+    name: Helm
+    environment: ${{ (inputs.environment == 'test' || inputs.environment == 'prod') && inputs.environment || '' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    outputs:
+      triggered: ${{ steps.deploy.outputs.triggered }}
+    steps:
+      - name: Vars
+        id: vars
+        env:
+          INPUT_ENVIRONMENT: ${{ inputs.environment }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REPOSITORY: ${{ github.repository }}
+          REPOSITORY_NAME: ${{ github.event.repository.name }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          tag="${INPUT_TAG}"
+          if [ -z "${tag}" ] && [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
+            tag="$(jq -r '.number // empty' "${GITHUB_EVENT_PATH}")"
+          fi
+          if [ -z "${tag}" ]; then
+            echo "::error::tag is required for ${GITHUB_EVENT_NAME}; set tag or run from a pull_request."
+            exit 1
+          fi
+
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
+            chart_version="${tag}"
+          else
+            chart_version="1.0.0-${RUN_NUMBER}"
+          fi
+          release="${REPOSITORY_NAME}-${INPUT_ENVIRONMENT:-$tag}"
+          repository="$(echo "${REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
+
+          echo "tag=${tag}"
+          echo "repository=${repository}"
+          echo "release=${release}"
+          echo "chart_version=${chart_version}"
+          {
+            echo "tag=${tag}"
+            echo "repository=${repository}"
+            echo "release=${release}"
+            echo "chart_version=${chart_version}"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Interrupt deployments (PR only)
+        if: github.event_name == 'pull_request'
+        uses: bcgov/actions-openshift/oc-runner@f0412e07a8bbddd9931dc16e3c77ceeebbf358a3 # v1.0.0
+        with:
+          oc_namespace: ${{ secrets.oc_namespace }}
+          oc_token: ${{ secrets.oc_token }}
+          oc_server: ${{ inputs.oc_server }}
+          triggers: ${{ inputs.triggers }}
+          commands: |
+            # Interrupt any previous deployments (PR only)
+            PREVIOUS=$(helm status ${{ steps.vars.outputs.release }} -o json | jq .info.status || true)
+            if [[ ${PREVIOUS} =~ pending ]]; then
+              echo "Rollback triggered"
+              helm rollback ${{ steps.vars.outputs.release }} || \
+                helm uninstall ${{ steps.vars.outputs.release }}
+            fi
+
+      - name: Deploy Helm chart
+        id: deploy
+        uses: bcgov/actions-openshift/oc-runner@f0412e07a8bbddd9931dc16e3c77ceeebbf358a3 # v1.0.0
+        with:
+          oc_namespace: ${{ secrets.oc_namespace }}
+          oc_token: ${{ secrets.oc_token }}
+          oc_server: ${{ inputs.oc_server }}
+          triggers: ${{ inputs.triggers }}
+          timeout: 15m
+          commands: |
+            # Package Helm chart
+            cd charts/app
+            sed -i 's/^name:.*/name: ${{ github.event.repository.name }}/' Chart.yaml
+            helm package -u . --app-version="tag-${{ steps.vars.outputs.tag }}_run-${{ github.run_number }}" \
+              --version=${{ steps.vars.outputs.chart_version }}
+
+            # Helm upgrade/rollout
+            helm upgrade \
+              --set-string global.repository=${{ steps.vars.outputs.repository }} \
+              --set-string global.tag=${{ steps.vars.outputs.tag }} \
+              ${{ inputs.params }} \
+              --install --wait --atomic \
+              ${{ steps.vars.outputs.release }} \
+              --timeout 10m \
+              --values values.yaml \
+              ./${{ github.event.repository.name }}-${{ steps.vars.outputs.chart_version }}.tgz
+
+            # Helm release history
+            helm history ${{ steps.vars.outputs.release }}
+
+            # Completed pod cleanup
+            oc delete po --field-selector=status.phase==Succeeded || true
