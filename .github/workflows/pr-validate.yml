@@ -10,7 +10,7 @@ concurrency:
 
 jobs:
   validate:
-    name: Validate PR
+    name: Validate PR / Checks
     if: (! github.event.pull_request.draft)
     runs-on: ubuntu-26.04
     permissions:
