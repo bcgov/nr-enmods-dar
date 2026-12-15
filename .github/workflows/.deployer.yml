@@ -92,7 +92,7 @@ jobs:
 
       - name: Interrupt deployments (PR only)
         if: github.event_name == 'pull_request'
-        uses: bcgov/actions-openshift/oc-runner@f0412e07a8bbddd9931dc16e3c77ceeebbf358a3 # v1.0.0
+        uses: bcgov/actions-openshift/oc-runner@73e2f3e7da6794e40c04425a9171a25203afcd09 # v1.0.0
         with:
           oc_namespace: ${{ secrets.oc_namespace }}
           oc_token: ${{ secrets.oc_token }}
@@ -109,7 +109,7 @@ jobs:
 
       - name: Deploy Helm chart
         id: deploy
-        uses: bcgov/actions-openshift/oc-runner@f0412e07a8bbddd9931dc16e3c77ceeebbf358a3 # v1.0.0
+        uses: bcgov/actions-openshift/oc-runner@73e2f3e7da6794e40c04425a9171a25203afcd09 # v1.0.0
         with:
           oc_namespace: ${{ secrets.oc_namespace }}
           oc_token: ${{ secrets.oc_token }}
