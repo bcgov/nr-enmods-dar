@@ -14,7 +14,7 @@ jobs:
     name: Cleanup and Images
     permissions:
       packages: write
-    uses: bcgov/actions-openshift/.github/workflows/.pr-close.yml@73e2f3e7da6794e40c04425a9171a25203afcd09 # v1.0.0
+    uses: bcgov/actions-openshift/.github/workflows/.pr-close.yml@3005fc32a76ba3751ea3ab29e3fb731cafbeb40e # v1.0.0
     secrets:
       oc_namespace: ${{ secrets.OC_NAMESPACE }}
       oc_token: ${{ secrets.OC_TOKEN }}

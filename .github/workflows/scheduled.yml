@@ -31,19 +31,19 @@ jobs:
 
           # Before date, list of releases
           BEFORE=$(date +%s -d "${{ env.CUTOFF }}")
-          RELEASES=$(helm ls -aq | grep "${{ github.event.repository.name }}" || :)
+          RELEASES=$(helm ls -aq | grep ${{ github.event.repository.name }} || :)
 
           # If releases, then iterate
-          [ -z "${RELEASES}" ] || for r in ${RELEASES}; do
+          [ -z "${RELEASES}" ]|| for r in ${RELEASES[@]}; do
 
             # Get last update and convert the date
-            UPDATED=$(date "+%s" -d "$(helm status "${r}" -o json | jq -r .info.last_deployed)")
+            UPDATED=$(date "+%s" -d <<< echo $(helm status $r -o json | jq -r .info.last_deployed))
 
             # Compare to cutoff and delete as necessary
-            if [[ ${UPDATED} -lt ${BEFORE} ]]; then
+            if [[ ${UPDATED} < ${BEFORE} ]]; then
               echo -e "\nOlder than cutoff: ${r}"
-              helm uninstall --no-hooks "${r}"
-              oc delete "pvc/${r}-bitnami-pg-0"
+              helm uninstall --no-hooks ${r}
+              oc delete pvc/${r}-bitnami-pg-0
             else
               echo -e "\nNewer than cutoff: ${r}"
               echo "No need to delete"
