@@ -105,15 +105,16 @@ jobs:
     env:
       DOMAIN: apps.silver.devops.gov.bc.ca
       PREFIX: ${{ github.event.repository.name }}-test
+    permissions:
+      contents: read
+      security-events: write
     strategy:
       matrix:
         name: [backend, frontend]
     steps:
+      # SARIF to code scanning instead of a new issue per run;
+      # findings deduplicate and close themselves when fixed.
       - name: ZAP Scan
-        uses: zaproxy/action-full-scan@v0.9.0
+        uses: bcgov/actions/scan-url@4e1b94f9b87caa951ea18ff325024fd144b97c12 # v1.0.0
         with:
-          allow_issue_writing: true
-          artifact_name: "zap_${{ matrix.name }}"
-          cmd_options: "-a"
-          issue_title: "ZAP: ${{ matrix.name }}"
-          target: https://${{ env.PREFIX }}-${{ matrix.name }}.${{ env.DOMAIN }}
+          url: https://${{ env.PREFIX }}-${{ matrix.name }}.${{ env.DOMAIN }}
