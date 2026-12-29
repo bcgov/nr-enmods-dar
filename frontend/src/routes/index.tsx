@@ -3,6 +3,7 @@ import { ProtectedRoutes } from "./protected-routes";
 import Roles from "../roles";
 import RequestAccess from "@/pages/RequestAccess";
 import Dashboard from "@/pages/Dashboard";
+import SystemHealth from "@/pages/SystemHealth";
 import AdminPage from "@/pages/AdminPage";
 import FileUpload from "@/pages/FileUpload";
 import Unsubscribe from "@/pages/Unsubscribe";
@@ -23,6 +24,7 @@ export default function AppRoutes() {
           }
         >
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/system-health" element={<SystemHealth />} />
           <Route path="/submit" element={<FileUpload />} />
           <Route path="/" element={<FileUpload />} />
         </Route>
