@@ -61,7 +61,10 @@ jobs:
     name: CodeQL Security Scan
     if: ${{ ! github.event.pull_request.draft }}
     runs-on: ubuntu-22.04
-    timeout-minutes: 5
+    permissions:
+      contents: read
+      security-events: write
+      actions: read    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: github/codeql-action/init@v3
@@ -78,6 +81,10 @@ jobs:
     name: Trivy Security Scan
     if: ${{ ! github.event.pull_request.draft }}
     runs-on: ubuntu-22.04
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
     timeout-minutes: 1
     steps:
       - uses: actions/checkout@v4

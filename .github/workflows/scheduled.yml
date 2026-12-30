@@ -53,6 +53,8 @@ jobs:
   generate-schema-spy:
     name: Generate SchemaSpy Documentation
     runs-on: ubuntu-22.04
+    permissions:
+      contents: write
     services:
       postgres:
         image: postgis/postgis:16-3.4
