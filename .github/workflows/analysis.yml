@@ -64,7 +64,8 @@ jobs:
     permissions:
       contents: read
       security-events: write
-      actions: read    timeout-minutes: 5
+      actions: read
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
       - uses: github/codeql-action/init@v3
