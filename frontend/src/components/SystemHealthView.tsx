@@ -90,6 +90,17 @@ import {
         field: "fileName",
         headerName: "Internal Filename (GUID)",
         width: 330,
+        renderCell: (params) => (
+          <Tooltip title={params.value || ""} arrow>
+            <Typography
+              variant="body2"
+              noWrap
+              sx={{ width: "100%", cursor: "help" }}
+            >
+              {params.value}
+            </Typography>
+          </Tooltip>
+        ),
       },
       {
         field: "agency",
