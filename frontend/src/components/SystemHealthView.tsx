@@ -3,9 +3,15 @@ import {
     Box,
     Grid,
     Paper,
+    Tooltip,
     Typography,
   } from "@mui/material";
   
+import { 
+    DataGrid, 
+    GridColDef, 
+  } from "@mui/x-data-grid";
+
   type SystemHealthViewProps = {
     isSupportUser: boolean;
   };
@@ -23,7 +29,90 @@ import {
       lastCompleted: "11:05 AM",
       failedLast24Hours: 2,
     };
+
+    // Fictional queue records for development preview only
+    const queueData = [
+      {
+        id: "1",
+        submissionId: "a1b2c3d4-1111-4444-8888-123456789abc",
+        originalFileName: "water_quality_december.csv",
+        fileName: "a1b2c3d4-1111-4444-8888-123456789abc.csv",
+        agency: "Example Laboratory A",
+        submissionDate: "2026-12-31 09:15",
+        status: "QUEUED",
+        method: "API",
+      },
+      {
+        id: "2",
+        submissionId: "b2c3d4e5-2222-4444-8888-23456789abcd",
+        originalFileName: "sample_results.csv",
+        fileName: "b2c3d4e5-2222-4444-8888-23456789abcd.csv",
+        agency: "Example Laboratory B",
+        submissionDate: "2026-12-31 09:22",
+        status: "DEL QUEUED",
+        method: "Web",
+      },
+      {
+        id: "3",
+        submissionId: "c3d4e5f6-3333-4444-8888-3456789abcde",
+        originalFileName: "field_samples.csv",
+        fileName: "c3d4e5f6-3333-4444-8888-3456789abcde.csv",
+        agency: "Example Agency C",
+        submissionDate: "2026-12-31 09:30",
+        status: "INPROGRESS",
+        method: "API",
+      },
+      {
+        id: "4",
+        submissionId: "d4e5f6a7-4444-4444-8888-456789abcdef",
+        originalFileName: "deletion_request.csv",
+        fileName: "d4e5f6a7-4444-4444-8888-456789abcdef.csv",
+        agency: "Example Laboratory D",
+        submissionDate: "2026-12-31 09:45",
+        status: "DELETING",
+        method: "Web",
+      },
+    ];
   
+    // Define internal-only data table
+    const queueColumns: GridColDef[] = [
+      {
+        field: "submissionId",
+        headerName: "Submission ID",
+        width: 290,
+      },
+      {
+        field: "originalFileName",
+        headerName: "Original Filename",
+        width: 230,
+      },
+      {
+        field: "fileName",
+        headerName: "Internal Filename (GUID)",
+        width: 330,
+      },
+      {
+        field: "agency",
+        headerName: "Agency",
+        width: 200,
+      },
+      {
+        field: "submissionDate",
+        headerName: "Submission Time",
+        width: 190,
+      },
+      {
+        field: "status",
+        headerName: "Status",
+        width: 150,
+      },
+      {
+        field: "method",
+        headerName: "Method",
+        width: 110,
+      },
+    ];
+
     return (
       <Box sx={{ width: "90%", margin: "4em" }}>
         <Typography id="pageTitle" variant="h4" gutterBottom>
@@ -72,7 +161,7 @@ import {
           <Grid item xs={12} md={4}>
             <Paper sx={{ p: 3 }}>
               <Typography variant="subtitle2">
-                Oldest Queued Submission
+                Submission Time of Oldest Queued Item
               </Typography>
               <Typography variant="h6">
                 {healthData.oldestQueued}
@@ -83,7 +172,7 @@ import {
           <Grid item xs={12} md={4}>
             <Paper sx={{ p: 3 }}>
               <Typography variant="subtitle2">
-                Last Completed Submission
+                Submission Time of Last Completed Item
               </Typography>
               <Typography variant="h6">
                 {healthData.lastCompleted}
@@ -108,13 +197,36 @@ import {
         {isSupportUser && (
           <Box sx={{ mt: 4 }}>
             <Typography variant="h5" gutterBottom>
-              Support Team Details
+              Current Queue Details
             </Typography>
-  
-            <Alert severity="info">
-              Detailed queue information and diagnostics will be
-              added here.
-            </Alert>
+
+            <Typography variant="body2" sx={{ mb: 2 }}>
+              Submissions currently queued or being processed.
+              Sample data only.
+            </Typography>
+
+            <Box sx={{ width: "100%", overflowX: "auto" }}>
+              <DataGrid
+                rows={queueData}
+                columns={queueColumns}
+                initialState={{
+                  sorting: {
+                    sortModel: [
+                      { field: "submissionDate", sort: "asc" },
+                    ],
+                  },
+                  pagination: {
+                    paginationModel: {
+                      pageSize: 10,
+                      page: 0,
+                    },
+                  },
+                }}
+                pageSizeOptions={[10, 25, 50]}
+                disableRowSelectionOnClick
+                autoHeight
+              />
+            </Box>
           </Box>
         )}
       </Box>
