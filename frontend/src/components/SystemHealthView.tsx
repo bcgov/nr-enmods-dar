@@ -2,8 +2,11 @@
 import {
     Alert,
     Box,
+    Chip,
     Grid,
+    IconButton,
     Paper,
+    Snackbar,
     Tooltip,
     Typography,
   } from "@mui/material";
@@ -15,7 +18,6 @@ import {
   } from "@mui/x-data-grid";
 
 // For the copy icon and notification that file was copied
-import { IconButton, Snackbar } from "@mui/material";
 import ContentCopyIcon from "@mui/icons-material/ContentCopy";
 import { useState } from "react";
   
@@ -177,6 +179,42 @@ import { useState } from "react";
         field: "status",
         headerName: "Status",
         width: 150,
+        renderCell: (params) => {
+          const status = String(params.value ?? "");
+      
+          const isQueued = [
+            "QUEUED",
+            "DEL QUEUED",
+          ].includes(status);
+      
+          const isProcessing = [
+            "INPROGRESS",
+            "DELETING",
+          ].includes(status);
+      
+          return (
+            <Box
+              sx={{
+                display: "flex",
+                alignItems: "center",
+                height: "100%",
+              }}
+            >
+              <Chip
+                label={status}
+                size="small"
+                color={
+                  isQueued
+                    ? "warning"
+                    : isProcessing
+                      ? "info"
+                      : "default"
+                }
+                variant="outlined"
+              />
+            </Box>
+          );
+        },
       },
       {
         field: "method",
