@@ -1,3 +1,4 @@
+// For basic site components
 import {
     Alert,
     Box,
@@ -6,12 +7,18 @@ import {
     Tooltip,
     Typography,
   } from "@mui/material";
-  
+
+// This is for the queue table
 import { 
     DataGrid, 
     GridColDef, 
   } from "@mui/x-data-grid";
 
+// For the copy icon and notification that file was copied
+import { IconButton, Snackbar } from "@mui/material";
+import ContentCopyIcon from "@mui/icons-material/ContentCopy";
+import { useState } from "react";
+  
   type SystemHealthViewProps = {
     isSupportUser: boolean;
   };
@@ -20,6 +27,9 @@ import {
     isSupportUser,
   }: SystemHealthViewProps) {
   
+    // Set up clipboard notifciation state
+    const [copyMessage, setCopyMessage] = useState("");
+
     // Placeholder data - will eventually come from the backend
     const healthData = {
       status: "Normal",
@@ -74,33 +84,84 @@ import {
       },
     ];
   
+    // Consistent way to display tooltips for a table
+    const renderTooltipCell = (value: string) => (
+      <Tooltip title={value || ""} arrow>
+        <Box
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            height: "100%",
+            width: "100%",
+            overflow: "hidden",
+            cursor: "help",
+          }}
+        >
+          <Typography variant="body2" noWrap>
+            {value}
+          </Typography>
+        </Box>
+      </Tooltip>
+    );
+
+    // Define a table cell that can be copied (with a button)
+    const renderCopyableCell = (value: string) => (
+      <Box
+        sx={{
+          display: "flex",
+          alignItems: "center",
+          width: "100%",
+          height: "100%",
+          gap: 0.5,
+        }}
+      >
+        <Box sx={{ flex: 1, minWidth: 0, height: "100%" }}>
+          {renderTooltipCell(value)}
+        </Box>
+    
+        <Tooltip title="Copy to clipboard">
+          <IconButton
+            size="small"
+            aria-label="Copy value"
+            onClick={async (event) => {
+              event.stopPropagation();
+    
+              try {
+                await navigator.clipboard.writeText(value);
+                setCopyMessage("Copied to clipboard");
+              } catch {
+                setCopyMessage("Unable to copy");
+              }
+            }}
+          >
+            <ContentCopyIcon fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      </Box>
+    );
+
     // Define internal-only data table
     const queueColumns: GridColDef[] = [
       {
         field: "submissionId",
         headerName: "Submission ID",
         width: 290,
+        renderCell: (params) =>
+          renderCopyableCell(params.value ?? ""),
       },
       {
         field: "originalFileName",
         headerName: "Original Filename",
         width: 230,
+        renderCell: (params) =>
+          renderTooltipCell(params.value ?? ""),
       },
       {
         field: "fileName",
         headerName: "Internal Filename (GUID)",
         width: 330,
-        renderCell: (params) => (
-          <Tooltip title={params.value || ""} arrow>
-            <Typography
-              variant="body2"
-              noWrap
-              sx={{ width: "100%", cursor: "help" }}
-            >
-              {params.value}
-            </Typography>
-          </Tooltip>
-        ),
+        renderCell: (params) =>
+          renderCopyableCell(params.value ?? ""),
       },
       {
         field: "agency",
@@ -240,6 +301,18 @@ import {
             </Box>
           </Box>
         )}
+        {/* Clipboard copy confirmation message */}
+        <Snackbar
+          open={Boolean(copyMessage)}
+          autoHideDuration={2500}
+          onClose={() => setCopyMessage("")}
+          message={copyMessage}
+          anchorOrigin={{
+            vertical: "bottom",
+            horizontal: "center",
+          }}
+        />
+        
       </Box>
     );
   }
